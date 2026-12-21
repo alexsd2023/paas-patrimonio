@@ -47,6 +47,10 @@ def montar(nucleo, producto) -> APIRouter:
     def ofertas(req: Request):
         return llamar(req, "GET", "/ofertas")
 
+    @r.get("/api/conjuntos")
+    def conjuntos(req: Request):
+        return llamar(req, "GET", "/conjuntos")
+
     @r.post("/api/ofertas")
     async def ofrecer(req: Request):
         return llamar(req, "POST", "/ofertas", await req.json())

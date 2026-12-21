@@ -8,6 +8,7 @@ ESTILO = r"""
 .cond{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
 .dato{color:var(--muted);font-size:13px}
 form.nueva{display:grid;gap:12px;max-width:620px}
+form.nueva select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 form.nueva fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px}
 form.nueva fieldset label{display:flex;gap:6px;align-items:center}
 .registros{margin-top:10px;max-height:320px;overflow:auto;font-size:13px}
@@ -31,7 +32,8 @@ OFERTAS = """<div class="dos-col" style="display:grid;grid-template-columns:minm
 <label>Identificador <input name="id" required pattern="[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?" placeholder="notariales-1560"></label>
 <label>Título <input name="titulo" required placeholder="Registros notariales 1560–1600"></label>
 <label>Descripción <input name="descripcion"></label>
-<label>Conjunto del catálogo <input name="conjunto" placeholder="vacío = todos los registros"></label>
+<label>Colección del catálogo <select name="conjunto" id="conjunto"><option value="">Cargando colecciones…</option></select></label>
+<p class="dato" id="conjunto-nota" style="margin:-6px 0 0">Las colecciones son los conjuntos (OAI-PMH) con los que se importó el catálogo.</p>
 <fieldset><legend>Condiciones</legend>
 <label><input type="checkbox" name="c" value="cita" checked> Citar la fuente</label>
 <label><input type="checkbox" name="c" value="no_comercial"> Sin uso comercial</label>
@@ -42,6 +44,18 @@ OFERTAS = """<div class="dos-col" style="display:grid;grid-template-columns:minm
 
 SCRIPT_OFERTAS = r"""
 if (!PUEDE_OFRECER) $('#panel-nueva').hidden = true;
+async function colecciones() {
+  if (!PUEDE_OFRECER) return;
+  const sel = $('#conjunto');
+  try {
+    const c = await api(BASE + '/api/conjuntos');
+    sel.innerHTML = `<option value="">Todo el catálogo (${c.total} registros)</option>` +
+      c.conjuntos.map(x => `<option value="${esc(x.conjunto)}">${esc(x.conjunto)} (${x.registros} ${x.registros === 1 ? 'registro' : 'registros'})</option>`).join('');
+    if (!c.total) $('#conjunto-nota').textContent = 'Tu catálogo está vacío: impórtalo antes de ofrecerlo.';
+    else if (!c.conjuntos.length) $('#conjunto-nota').textContent = 'Tus registros no tienen colecciones: se ofrecerá todo el catálogo.';
+  } catch (e) { sel.innerHTML = '<option value="">Todo el catálogo</option>'; $('#conjunto-nota').textContent = e.message; }
+}
+colecciones();
 async function cargar() {
   let os;
   try { os = await api(BASE + '/api/ofertas'); } catch (e) { $('#lista').innerHTML = `<p class="aviso">${esc(e.message)}</p>`; return; }
@@ -64,7 +78,7 @@ $('#nueva').onsubmit = async ev => {
   const f = new FormData(ev.target);
   const cuerpo = {id: f.get('id'), titulo: f.get('titulo'), descripcion: f.get('descripcion') || '',
                   conjunto: f.get('conjunto') || null, condiciones: f.getAll('c'), caduca: f.get('caduca') || null};
-  try { const o = await enviar(BASE + '/api/ofertas', 'POST', cuerpo); aviso(`Publicada: ${o.registros} registros`, true); ev.target.reset(); cargar(); }
+  try { const o = await enviar(BASE + '/api/ofertas', 'POST', cuerpo); aviso(`Publicada: ${o.registros} registros`, true); ev.target.reset(); cargar(); colecciones(); }
   catch (e) { aviso(e.message); }
 };
 cargar();

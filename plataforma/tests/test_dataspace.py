@@ -123,6 +123,18 @@ def test_politicas_odrl():
     assert odrl.texto_condiciones(["cita", "x"]) == ["Citar la fuente"]
 
 
+def test_colecciones_del_catalogo(entorno):
+    c = entorno[0]
+    assert c.get("/conjuntos", headers=h("pa-a")).status_code == 403
+    assert c.get("/conjuntos", headers=h("ar-a")).json() == {
+        "tipo": "RegistroCatalografico", "total": 3,
+        "conjuntos": [{"conjunto": "notariales", "registros": 2}, {"conjunto": "1560", "registros": 1},
+                      {"conjunto": "cartas", "registros": 1}]}
+    assert c.get("/conjuntos", headers=h("ar-b")).json()["total"] == 0          # cada institución, su catálogo
+    r = c.post("/ofertas", json={"id": "x", "titulo": "X", "conjunto": "no-existe"}, headers=h("ar-a"))
+    assert r.status_code == 422 and "no-existe" in r.json()["detail"]
+
+
 def test_filtrar_por_conjunto():
     rs = [registro_cat(A, 1, "notariales | 1560"), registro_cat(A, 2, "notariales"), registro_cat(A, 3, "cartas")]
     assert [r["id"][-2:] for r in filtrar(rs, "notariales")] == ["r1", "r2"]
@@ -305,6 +317,7 @@ def test_el_producto_compartir_en_la_consola(monkeypatch, entorno):
     for vista in ("", "/disponibles", "/contratos"):
         assert a.get(B + vista).status_code == 200, vista
     assert p.post(f"{B}/api/ofertas", json={"id": "x", "titulo": "X"}).status_code == 403   # el error de la embajada
+    assert [x["conjunto"] for x in a.get(f"{B}/api/conjuntos").json()["conjuntos"]] == ["notariales", "1560", "cartas"]
     assert a.post(f"{B}/api/ofertas", json={"id": "cartas", "titulo": "Cartas", "conjunto": "cartas",
                                             "condiciones": ["cita"]}).json()["registros"] == 1
     assert [o["id"] for o in a.get(f"{B}/api/ofertas").json()] == ["cartas"]

@@ -85,6 +85,17 @@ def filtrar(registros: List[dict], conjunto: Optional[str]) -> List[dict]:
     return [r for r in registros if en(r)]
 
 
+def conjuntos_de(registros: List[dict]) -> List[Dict[str, Any]]:
+    """Las colecciones (conjuntos OAI-PMH, «setSpec») que aparecen en los registros, con cuántos registros tiene cada una."""
+    cuenta: Dict[str, int] = {}
+    for r in registros:
+        v = r.get("conjuntos", {})
+        v = v.get("value", "") if isinstance(v, dict) else v
+        for c in {x.strip() for x in str(v or "").split("|") if x.strip()}:
+            cuenta[c] = cuenta.get(c, 0) + 1
+    return [{"conjunto": c, "registros": n} for c, n in sorted(cuenta.items(), key=lambda x: (-x[1], x[0]))]
+
+
 def publico_registro(r: dict) -> dict:
     """Un registro como se entrega a otra institución: con su contexto (Dublin Core) y sin metadatos internos."""
     fuera = {"createdAt", "modifiedAt"}
@@ -317,6 +328,15 @@ def crear_app(*, registro, verificador, almacen: Almacen, publicar: Callable[[di
         return [{**ficha_oferta(o), "contrato": (mios.get(o["id"] + "@" + o["tenant"]) or {}).get("id")}
                 for o in almacen.ofertas(excepto=quien.tenant, publicadas=True)]
 
+    @app.get("/conjuntos")
+    def conjuntos(tipo: str = "RegistroCatalografico", quien: Identidad = Depends(yo)):
+        """Las colecciones del catálogo de la institución, para elegir qué ofrecer."""
+        exigir(quien, PUEDEN_OFRECER, "ver las colecciones del catálogo")
+        if tipo not in TIPOS_OFERTABLES:
+            raise HTTPException(422, f"por ahora solo se pueden ofrecer: {', '.join(sorted(TIPOS_OFERTABLES))}")
+        regs = registro.listar(quien.tenant, tipo, limite=1000)
+        return {"tipo": tipo, "total": len(regs), "conjuntos": conjuntos_de(regs)}
+
     @app.post("/ofertas", status_code=201)
     def ofrecer(p: Dict[str, Any] = Body(...), quien: Identidad = Depends(yo)):
         exigir(quien, PUEDEN_OFRECER, "ofrecer colecciones")
@@ -343,8 +363,11 @@ def crear_app(*, registro, verificador, almacen: Almacen, publicar: Callable[[di
             raise HTTPException(422, str(e))
         if almacen.oferta(oid, quien.tenant):
             raise HTTPException(409, f"ya existe la oferta {oid}")
+        conjunto = str(p.get("conjunto") or "").strip() or None
+        if conjunto and not filtrar(registro.listar(quien.tenant, tipo, limite=1000), conjunto):
+            raise HTTPException(422, f"la colección «{conjunto}» no tiene registros en tu catálogo")
         o = {"id": oid, "tenant": quien.tenant, "titulo": titulo, "descripcion": str(p.get("descripcion") or ""),
-             "tipo": tipo, "conjunto": (p.get("conjunto") or None), "condiciones": condiciones, "caduca": caduca,
+             "tipo": tipo, "conjunto": conjunto, "condiciones": condiciones, "caduca": caduca,
              "creada": ahora_iso(), "por": quien.usuario, "estado": "publicada"}
         almacen.guardar_oferta(o)
         f = ficha_oferta(o)
