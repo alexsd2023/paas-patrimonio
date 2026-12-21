@@ -188,6 +188,37 @@ def tripletas(ev: dict) -> Graph:
         g.add((act, PAAS.detalle, Literal(detalle)))
         for leg in data.get("legajos", []):  # zona de depósito: consta también en el libro de cada legajo
             g.add((act, PAAS.sobre, URIRef(leg)))
+    elif ev["type"] in ("dataspace.oferta", "dataspace.contrato", "dataspace.acceso"):
+        # Data Space: qué ofrece la institución, a quién y quién lo lee (libro de la institución que ofrece)
+        cosa = URIRef(ev["subject"])
+        oferta = URIRef(f"urn:ngsi-ld:OfertaDataSpace:{tenant}:{data['oferta']}")
+        g.add((act, PAAS.sobre, cosa))
+        g.add((act, PAAS.sobre, oferta))
+        g.add((cosa, RDF.type, PROV.Entity))
+        if ev["type"] == "dataspace.oferta":
+            g.add((act, PAAS.tipoActa, Literal(f"oferta-{data['estado']}")))
+            detalle = f"{data['titulo']} · {data.get('registros', '?')} registros"
+        elif ev["type"] == "dataspace.contrato":
+            g.add((act, PAAS.tipoActa, Literal(f"contrato-{data['estado']}")))
+            consumidor = URIRef(data["consumidorDid"])
+            g.add((consumidor, RDF.type, PROV.Organization))
+            g.add((act, PROV.wasAssociatedWith, consumidor))
+            if data["estado"] == "firmado":
+                g.add((cosa, PROV.wasDerivedFrom, oferta))
+            detalle = f"{data['consumidor']} ({data['via']})"
+        else:
+            g.add((act, PAAS.tipoActa, Literal("acceso")))
+            g.add((act, PROV.used, oferta))
+            detalle = f"{data['consumidor']} leyó {data['registros']} registros ({data['via']})"
+        if data.get("condiciones"):
+            detalle += " · " + ", ".join(data["condiciones"])
+        if data.get("por"):
+            t_por, u_por = data["por"].split("/", 1) if "/" in data["por"] else (tenant, data["por"])
+            persona = URIRef(f"urn:paas:usuario:{t_por}:{u_por}")
+            g.add((persona, RDF.type, PROV.Person))
+            g.add((act, PROV.wasAssociatedWith, persona))
+            detalle += f" · {data['por']}"
+        g.add((act, PAAS.detalle, Literal(detalle)))
     else:
         g.add((act, PAAS.tipoActa, Literal(ev["type"])))
         g.add((act, PAAS.sobre, URIRef(ev["subject"])))
@@ -304,7 +335,7 @@ def crear_app(registro, bootstrap: Optional[str] = None, grupo: str = "procedenc
     @asynccontextmanager
     async def ciclo(app):
         if bootstrap:
-            lanzar_consumidor(bootstrap=bootstrap, grupo=grupo, topics=["activos", "htr", "conservacion", "certificacion"],
+            lanzar_consumidor(bootstrap=bootstrap, grupo=grupo, topics=["activos", "htr", "conservacion", "certificacion", "dataspace"],
                               manejar=registro.anotar, estado=estado)
         yield
 

@@ -1,0 +1,14 @@
+# Trusted Issuers List (FIWARE): quién puede emitir qué credenciales. Sirve también la API de participantes
+# (TIR, /v4/issuers), así que el PaaS hace de ancla de confianza de su propio Data Space.
+endpoints:
+  all:
+    port: 9090
+micronaut:
+  server:
+    port: 8080
+datasources:
+  default:
+    url: jdbc:postgresql://ds-db:5432/til
+    driverClassName: org.postgresql.Driver
+    dialect: POSTGRES
+    username: dataspace

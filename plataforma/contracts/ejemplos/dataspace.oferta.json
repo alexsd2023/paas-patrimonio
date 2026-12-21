@@ -1,0 +1,24 @@
+{
+  "specversion": "1.0",
+  "id": "dataspace-oferta-1",
+  "source": "/tenants/archivo-villanueva/servicios/embajada",
+  "type": "dataspace.oferta",
+  "time": "2026-12-21T10:00:00.000Z",
+  "subject": "urn:ngsi-ld:OfertaDataSpace:archivo-villanueva:notariales-1560",
+  "datacontenttype": "application/json",
+  "tenant": "archivo-villanueva",
+  "data": {
+    "oferta": "notariales-1560",
+    "estado": "publicada",
+    "titulo": "Registros notariales 1560–1600",
+    "tipo": "RegistroCatalografico",
+    "registros": 2300,
+    "condiciones": [
+      "cita",
+      "no_comercial",
+      "sin_ia"
+    ],
+    "caduca": "2027-12-31",
+    "por": "m.ortega"
+  }
+}

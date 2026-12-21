@@ -1,0 +1,14 @@
+# Credentials Config Service (FIWARE): qué credenciales pide el verificador para cada servicio y a quién se cree.
+# La embajada registra el servicio «paas-patrimonio» al arrancar.
+endpoints:
+  all:
+    port: 9090
+micronaut:
+  server:
+    port: 8080
+datasources:
+  default:
+    url: jdbc:postgresql://ds-db:5432/ccs
+    driverClassName: org.postgresql.Driver
+    dialect: POSTGRES
+    username: dataspace

@@ -115,6 +115,72 @@ routes:
       proxy-rewrite:
         regex_uri: ["^/api/v1/gemelo/(.*)", "/panel/productos/gemelo/api/$1"]
 
+  # ---- Data Space: compartir registros entre instituciones (embajada) ----
+  - id: dataspace-catalogo
+    # Catálogo DCAT-AP del Data Space: público (qué se ofrece y con qué condiciones; no los datos)
+    uri: /api/v1/dataspace/catalogo
+    methods: ["GET", "HEAD", "OPTIONS"]
+    upstream:
+      type: roundrobin
+      nodes:
+        "embajada:8080": 1
+    plugins:
+      proxy-rewrite:
+        uri: /catalogo
+
+  - id: dataspace-api
+    # Ofertas, contratos y lecturas de las instituciones del PaaS, con su token de Keycloak (camino interno)
+    uris: ["/api/v1/dataspace/*"]
+    upstream:
+      type: roundrobin
+      nodes:
+        "embajada:8080": 1
+    plugins:
+      openid-connect:
+        client_id: paas-cli
+        client_secret: no-se-usa-con-bearer-only
+        discovery: http://keycloak:8080/realms/paas/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        realm: paas
+      proxy-rewrite:
+        regex_uri: ["^/api/v1/dataspace/(.*)", "/$1"]
+
+  - id: dataspace-verificador
+    # VCVerifier de FIWARE (perfil dataspace): un participante cambia su presentación verificable por un token
+    #   POST /verificador/services/paas-patrimonio/token  (grant_type=vp_token)
+    uris: ["/verificador/*"]
+    upstream:
+      type: roundrobin
+      nodes:
+        "vcverifier:3000": 1
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/verificador/(.*)", "/$1"]
+
+  - id: dataspace-externo
+    # Lectura de una oferta por un participante del Data Space (perfil dataspace): token del verificador
+    # (credencial verificable) y, en cada petición, la política ODRL del contrato en OPA
+    uris: ["/ds/ofertas/*"]
+    methods: ["GET"]
+    upstream:
+      type: roundrobin
+      nodes:
+        "embajada:8080": 1
+    plugins:
+      openid-connect:
+        client_id: paas-patrimonio
+        client_secret: no-se-usa-con-bearer-only
+        discovery: http://vcverifier:3000/services/paas-patrimonio/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+      opa:
+        host: http://opa:8181
+        policy: policy/main
+        with_body: false
+      proxy-rewrite:
+        regex_uri: ["^/ds/ofertas/(.*)", "/externo/ofertas/$1"]
+
   - id: contextos
     # Contextos JSON-LD (vocabularios), públicos: /contexts/v1/gdp.jsonld
     uris: ["/contexts/*"]

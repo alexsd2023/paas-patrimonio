@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paas-patrimonio/contracts/eventos/dataspace.acceso.schema.json",
+  "title": "dataspace.acceso · una institución lee los registros de una oferta",
+  "description": "Lo emite la embajada en cada lectura permitida: queda en el libro de la institución que ofrece.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "dataspace.acceso"
+    },
+    "subject": {
+      "pattern": "^urn:ngsi-ld:ContratoDataSpace:"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "contrato",
+        "oferta",
+        "consumidor",
+        "registros",
+        "via"
+      ],
+      "properties": {
+        "contrato": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "oferta": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "consumidor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registros": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "via": {
+          "enum": [
+            "interno",
+            "dataspace"
+          ]
+        },
+        "por": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

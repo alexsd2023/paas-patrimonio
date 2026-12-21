@@ -48,7 +48,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: |
       "
-      for t in activos htr sensores conservacion flujos conectores certificacion; do
+      for t in activos htr sensores conservacion flujos conectores certificacion dataspace; do
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic $$t --partitions 3 --replication-factor 1
       done
       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
@@ -379,6 +379,9 @@ services:
       APISIX_STAND_ALONE: "true"   # el arranque de la imagen escribe su propio config.yaml en modo standalone
     volumes:
       - ./apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+      # plugin opa de FIWARE (odrl-authorization): envía a OPA la petición con su token, para las políticas ODRL
+      - ./dataspace/apisix-opa.lua:/usr/local/apisix/apisix/plugins/opa.lua:ro
+      - ./dataspace/apisix-helper.lua:/usr/local/apisix/apisix/plugins/helper.lua:ro
     ports:
       - "${APISIX_PORT:-9080}:9080"   # la puerta: única entrada para usuarios
     depends_on:
@@ -573,6 +576,119 @@ services:
     ports:
       - "${JAEGER_PORT:-16686}:16686"   # API para traza_check desde el Mac: http://servidor:16686/panel/jaeger
 
+  # ───────────── Data Space (FIWARE) ─────────────
+  # La embajada va siempre: ofertas y contratos entre instituciones del PaaS (camino interno).
+  # Las piezas FIWARE, con el perfil «dataspace» (COMPOSE_PROFILES=dataspace y las variables DS_* en .env):
+  # lista de emisores de confianza, configuración de credenciales, verificador, ODRL-PAP y OPA.
+  embajada:
+    build:
+      context: ..
+      dockerfile: services/Dockerfile
+      args: { SERVICIO: embajada }
+    restart: unless-stopped
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: embajada
+      SCORPIO_URL: http://scorpio:9090
+      KAFKA_BOOTSTRAP: kafka:29092
+      KEYCLOAK_JWKS: http://keycloak:8080/realms/paas/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER: ${KEYCLOAK_PUBLICO:?Define KEYCLOAK_PUBLICO en platform/.env}/realms/paas
+      API_PUBLICO: ${API_PUBLICO:?Define API_PUBLICO en platform/.env}
+      EMBAJADA_DATOS: /data
+      # vacías = sin FIWARE (solo el camino interno). Con el perfil dataspace:
+      DS_TIL_URL: ${DS_TIL_URL:-}                    # http://trusted-issuers-list:8080
+      DS_CCS_URL: ${DS_CCS_URL:-}                    # http://credentials-config-service:8080
+      DS_PAP_URL: ${DS_PAP_URL:-}                    # http://odrl-pap:8080
+      DS_VERIFICADOR_JWKS: ${DS_VERIFICADOR_JWKS:-}  # http://vcverifier:3000/.well-known/jwks
+    volumes:
+      - embajada-data:/data
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      scorpio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/salud')"]
+      interval: 10s
+      retries: 5
+
+  ds-db:
+    image: postgres:16-alpine
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dataspace
+      POSTGRES_PASSWORD: ${DS_DB_CLAVE:-dataspace}
+    volumes:
+      - ds-db-data:/var/lib/postgresql/data
+      - ./dataspace/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataspace"]
+      interval: 5s
+      retries: 20
+
+  trusted-issuers-list:
+    image: quay.io/fiware/trusted-issuers-list:0.10.4
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    environment:
+      MICRONAUT_CONFIG_FILES: /opt/application.yaml
+      DATASOURCES_DEFAULT_PASSWORD: ${DS_DB_CLAVE:-dataspace}
+    volumes:
+      - ./dataspace/til.yaml:/opt/application.yaml:ro
+    depends_on:
+      ds-db:
+        condition: service_healthy
+
+  credentials-config-service:
+    image: quay.io/fiware/credentials-config-service:3.5.0
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    environment:
+      MICRONAUT_CONFIG_FILES: /opt/application.yaml
+      DATASOURCES_DEFAULT_PASSWORD: ${DS_DB_CLAVE:-dataspace}
+    volumes:
+      - ./dataspace/ccs.yaml:/opt/application.yaml:ro
+    depends_on:
+      ds-db:
+        condition: service_healthy
+
+  vcverifier:
+    image: quay.io/fiware/vcverifier:6.31.1
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    environment:
+      CONFIG_FILE: /configs/server.yaml
+    volumes:
+      - ./dataspace/verificador.yaml:/configs/server.yaml:ro
+    depends_on:
+      - trusted-issuers-list
+      - credentials-config-service
+
+  odrl-pap:
+    image: quay.io/fiware/odrl-pap:1.9.3
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    environment:
+      QUARKUS_HTTP_PORT: "8080"
+      QUARKUS_MANAGEMENT_PORT: "9090"
+      QUARKUS_DATASOURCE_USERNAME: dataspace
+      QUARKUS_DATASOURCE_PASSWORD: ${DS_DB_CLAVE:-dataspace}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://ds-db:5432/pap
+    depends_on:
+      ds-db:
+        condition: service_healthy
+
+  opa:
+    image: openpolicyagent/opa:1.11.0
+    profiles: ["dataspace"]
+    restart: unless-stopped
+    command: ["run", "--server", "--addr", "0.0.0.0:8181", "--config-file", "/config/opa.yaml"]
+    volumes:
+      - ./dataspace/opa.yaml:/config/opa.yaml:ro
+    depends_on:
+      - odrl-pap
+
 volumes:
   keycloak-data:
   conservacion-data:
@@ -587,3 +703,5 @@ volumes:
   temporal-data:
   iiif-data:
   fuseki-data:
+  embajada-data:
+  ds-db-data:

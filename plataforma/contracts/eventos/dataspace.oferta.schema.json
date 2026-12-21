@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paas-patrimonio/contracts/eventos/dataspace.oferta.schema.json",
+  "title": "dataspace.oferta · una institución publica (o retira) una colección en el Data Space",
+  "description": "Lo emite la embajada. La política ODRL completa está en el catastro (OfertaDataSpace) y en el catálogo DCAT; aquí van sus condiciones.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "dataspace.oferta"
+    },
+    "subject": {
+      "pattern": "^urn:ngsi-ld:OfertaDataSpace:"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "oferta",
+        "estado",
+        "titulo",
+        "tipo",
+        "condiciones",
+        "por"
+      ],
+      "properties": {
+        "oferta": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "estado": {
+          "enum": [
+            "publicada",
+            "retirada"
+          ]
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tipo": {
+          "type": "string",
+          "pattern": "^[A-Za-z]+$"
+        },
+        "conjunto": {
+          "type": "string"
+        },
+        "registros": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "condiciones": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "cita",
+              "no_comercial",
+              "sin_ia",
+              "sin_copia"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "caduca": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "por": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "@context": {
+    "dcterms": "http://purl.org/dc/terms/",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "odrl": "http://www.w3.org/ns/odrl/2/",
+    "oai": "http://www.openarchives.org/OAI/2.0/",
+    "paas": "https://paas-patrimonio.example/vocab/catalogo#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "RegistroCatalografico": "paas:RegistroCatalografico",
+    "OfertaDataSpace": "dcat:Dataset",
+    "ContratoDataSpace": "odrl:Agreement",
+
+    "titulo": "dcterms:title",
+    "descripcion": "dcterms:description",
+    "creadores": "dcterms:creator",
+    "colaboradores": "dcterms:contributor",
+    "fechas": "dcterms:date",
+    "tipos": "dcterms:type",
+    "materias": "dcterms:subject",
+    "idiomas": "dcterms:language",
+    "derechos": "dcterms:rights",
+    "identificadores": "dcterms:identifier",
+    "editores": "dcterms:publisher",
+    "cobertura": "dcterms:coverage",
+    "formatos": "dcterms:format",
+    "fuentes": "dcterms:source",
+    "relaciones": "dcterms:relation",
+    "conjuntos": "paas:conjuntoOai",
+    "identificadorOai": "oai:identifier",
+    "origen": "paas:repositorioOrigen",
+    "cosechadoEn": {"@id": "paas:cosechadoEn", "@type": "xsd:dateTime"},
+    "modificadoEnOrigen": "paas:modificadoEnOrigen",
+
+    "tipoRegistros": "paas:tipoRegistros",
+    "conjunto": "paas:conjunto",
+    "numeroRegistros": "paas:numeroRegistros",
+    "condiciones": "paas:condiciones",
+    "caduca": {"@id": "paas:caduca", "@type": "xsd:date"},
+    "estado": "paas:estado",
+    "politica": {"@id": "odrl:hasPolicy", "@type": "@json"},
+    "refOferta": {"@id": "paas:oferta", "@type": "@id"},
+    "consumidor": "odrl:assignee",
+    "consumidorDid": "paas:consumidorDid",
+    "via": "paas:via"
+  }
+}

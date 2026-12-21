@@ -1,0 +1,29 @@
+# Producto: compartir registros entre instituciones (Data Space). Habla con la embajada de la plataforma.
+id: compartir
+orden: 3
+nombre: Compartir registros
+color: "#5B7FC7"
+resumen: Ofrece conjuntos de registros a otras instituciones con condiciones ODRL · contratos y lecturas con acta
+# Marketplace
+autor: Equipo PaaS Patrimonio
+oficio: Archivo
+modelo: integrado            # corre dentro de la consola
+version: 0.1.0
+precio: Incluido en la plataforma
+descripcion: >-
+  Cada institución decide qué conjunto de su catálogo ofrece, a quién y con qué condiciones (citar la fuente, sin uso
+  comercial, sin entrenar modelos de IA…). Otra institución acepta la oferta, firma un contrato y lee los registros
+  donde están: no se copian a su catastro. Cada oferta, contrato y lectura queda en el notario. Con el perfil
+  «dataspace», participantes de fuera del PaaS acceden con su credencial verificable a través del conector FIWARE.
+permisos:
+  - {id: ofertas, texto: Publicar y retirar ofertas de tus registros, detalle: Solo los de tu institución}
+  - {id: contratos, texto: Firmar contratos con otras instituciones, detalle: Quedan en el notario de las dos}
+  - {id: credencial, texto: Usar la identidad (DID) de tu institución, detalle: Custodiada por la plataforma}
+roles: [archivera, admin-institucion, paleografa]
+usa: [identidad, puerta, catastro, correos, notario]
+contenedores: [embajada]
+buzones: [dataspace]
+vistas:
+  - {id: ofertas, nombre: Mis ofertas}
+  - {id: disponibles, nombre: Disponibles, ruta: disponibles}
+  - {id: contratos, nombre: Contratos, ruta: contratos}

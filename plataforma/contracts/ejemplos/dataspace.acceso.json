@@ -1,0 +1,18 @@
+{
+  "specversion": "1.0",
+  "id": "dataspace-acceso-1",
+  "source": "/tenants/archivo-villanueva/servicios/embajada",
+  "type": "dataspace.acceso",
+  "time": "2026-12-21T10:00:00.000Z",
+  "subject": "urn:ngsi-ld:ContratoDataSpace:archivo-villanueva:c-7f3a2b",
+  "datacontenttype": "application/json",
+  "tenant": "archivo-villanueva",
+  "data": {
+    "contrato": "c-7f3a2b",
+    "oferta": "notariales-1560",
+    "consumidor": "universidad-flotas",
+    "registros": 50,
+    "via": "interno",
+    "por": "p.ruiz"
+  }
+}

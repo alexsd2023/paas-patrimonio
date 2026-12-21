@@ -1,0 +1,30 @@
+# VCVerifier (FIWARE): recibe una presentación verificable (vp_token) y, si las credenciales son de un emisor de
+# confianza y del tipo que pide el servicio, devuelve un token JWT que APISIX acepta.
+#
+# host es la dirección interna: así APISIX encuentra su configuración OpenID y sus claves sin salir a internet.
+# Los participantes externos piden el token por la puerta: <API_PUBLICO>/verificador/services/paas-patrimonio/token
+server:
+  host: http://vcverifier:3000
+  port: 3000
+  staticDir: views/static
+  templateDir: views/
+logging:
+  level: INFO
+  jsonLogging: true
+  logRequests: true
+  pathsToSkip: [/health, /metrics]
+m2m:
+  authEnabled: false
+verifier:
+  did: did:web:verificador.paas-patrimonio
+  supportedModes: ["urlEncoded"]
+  tirAddress: http://trusted-issuers-list:8080
+  tirCacheExpiry: 30
+  tilCacheExpiry: 30
+  sessionExpiry: 30
+  validationMode: none
+  keyAlgorithm: RS256
+  generateKey: true
+  jwtExpiration: 30
+configRepo:
+  configEndpoint: http://credentials-config-service:8080/

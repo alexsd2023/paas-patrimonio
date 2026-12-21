@@ -41,6 +41,9 @@ TOPIC_POR_TIPO = {
     "conector.ejecutado": "conectores",
     "evidencia.anclada": "certificacion",
     "anclaje.confirmado": "certificacion",
+    "dataspace.oferta": "dataspace",
+    "dataspace.contrato": "dataspace",
+    "dataspace.acceso": "dataspace",
 }
 _SOBRE = ["specversion", "id", "source", "type", "time", "subject", "tenant", "traceparent"]
 

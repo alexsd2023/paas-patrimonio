@@ -255,3 +255,43 @@ anclajes fuera de la plataforma. Pura, como `evaluacion-en15757`: no guarda nada
 - Un proveedor nuevo = una clase en `capacidades/certificacion_documental/proveedores/` (`anclar`, `actualizar`,
   `verificar`) registrada en su `__init__.py`.
 - El contenedor `srv-certificacion-documental` necesita salida a internet (calendarios, TSA, explorador de bloques).
+
+## Data Space: compartir registros entre instituciones (embajada + conector FIWARE)
+
+Cada institución sigue teniendo su catastro. Compartir no copia nada: la institución **ofrece** un conjunto de su
+catálogo con condiciones (ODRL: citar la fuente, sin uso comercial, sin entrenar modelos de IA, sin reproducir), otra
+**firma un contrato** y **lee** los registros donde están. Oferta, contrato y cada lectura quedan en el notario
+(eventos `dataspace.oferta`, `dataspace.contrato`, `dataspace.acceso`, buzón `dataspace`).
+
+| Pieza | Qué hace | Cuándo |
+|---|---|---|
+| `embajada` (servicio propio) | Ofertas, contratos, catálogo DCAT-AP público, DID `did:key` custodiado de cada institución y su credencial `InstitucionPatrimonial` | Siempre |
+| Producto **Compartir registros** | Mis ofertas · Disponibles · Contratos, en la consola | Siempre (se activa en el Marketplace) |
+| `trusted-issuers-list` | Emisores de confianza (TIL) y participantes (TIR) | Perfil `dataspace` |
+| `credentials-config-service` | Qué credencial pide el verificador para el servicio `paas-patrimonio` | Perfil `dataspace` |
+| `vcverifier` | Cambia una presentación verificable por un token (`/verificador/...`) | Perfil `dataspace` |
+| `odrl-pap` + `opa` | La política ODRL de cada contrato, traducida a Rego; OPA decide en cada petición | Perfil `dataspace` |
+| `ds-db` | Postgres de TIL, CCS y PAP | Perfil `dataspace` |
+
+Rutas en la puerta: `/api/v1/dataspace/catalogo` (público), `/api/v1/dataspace/*` (token de Keycloak, camino
+interno), `/verificador/*` (VCVerifier) y `/ds/ofertas/<id>/registros` (token del verificador + plugin `opa` de FIWARE,
+montado en APISIX desde `platform/dataspace/`, licencia Apache 2.0).
+
+Levantarlo:
+
+    # 1 · solo el camino interno (entre instituciones del PaaS)
+    docker compose up -d --build embajada panel procedencia
+    docker compose up -d --force-recreate apisix                 # rutas nuevas
+    docker compose restart kafka-init                            # crea el buzón dataspace
+    python scripts/dataspace_check.py
+
+    # 2 · el conector FIWARE (participantes de fuera, con credenciales verificables)
+    #     en platform/.env: COMPOSE_PROFILES=dataspace y las DS_* de .env.example (descomentadas)
+    docker compose --profile dataspace up -d
+    docker compose up -d --force-recreate embajada apisix         # la embajada registra emisor y servicio
+    python scripts/dataspace_check.py --fiware
+
+Las imágenes FIWARE están fijadas a las versiones del chart oficial *data-space-connector* 10.25 (VCVerifier 6.31.1,
+CCS 3.5.0, TIL 0.10.4, ODRL-PAP 1.9.3, OPA 1.11.0). La embajada hace de emisor de credenciales y de cartera custodiada
+de cada institución; un emisor Keycloak OID4VCI queda como paso siguiente. La embajada comprueba el contrato también
+en el camino FIWARE, así que una política mal traducida en OPA no abre nada.
