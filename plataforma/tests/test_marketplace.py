@@ -17,9 +17,9 @@ def test_escaparate_con_los_tres_modelos(entorno):  # noqa: F811
     c, _ = entorno
     c.post("/panel/alta", data=ALTA)
     html = _como(c, ADMIN).get("/panel/productos").text
-    for nombre in ("Legajo de la archivera", "Gemelo patrimonial", "Compartir registros", "Scriptorium"):
+    for nombre in ("Legajo de la archivera", "Gemelo patrimonial", "Compartir registros", "Explorar el catálogo", "Scriptorium"):
         assert nombre in html
-    assert html.count('class="modelo integrado"') == 3 and html.count('class="modelo externo"') == 1
+    assert html.count('class="modelo integrado"') == 4 and html.count('class="modelo externo"') == 1
     assert 'data-fuera="true"' in html and 'id="solo-dentro"' in html and 'data-oficio="Investigación"' in html
     assert 'aria-current="page"><span class="izq">Marketplace' in html
 
@@ -74,4 +74,4 @@ def test_un_producto_integrado_solo_para_algunos_roles(entorno):  # noqa: F811
 def test_las_instituciones_anteriores_lo_tienen_todo(entorno):  # noqa: F811
     c, _ = entorno
     mis = _como(c, "m.ortega@archivo-villanueva:archivera,admin-institucion").get("/panel/mis-productos").text
-    assert "anterior al Marketplace" in mis and mis.count('class="tarjeta mk-mis"') == 4
+    assert "anterior al Marketplace" in mis and mis.count('class="tarjeta mk-mis"') == 5

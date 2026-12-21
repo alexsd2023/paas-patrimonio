@@ -42,6 +42,21 @@
     "refOferta": {"@id": "paas:oferta", "@type": "@id"},
     "consumidor": "odrl:assignee",
     "consumidorDid": "paas:consumidorDid",
-    "via": "paas:via"
+    "via": "paas:via",
+
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "EnriquecimientoRegistro": "paas:EnriquecimientoRegistro",
+    "enriquecimiento": "paas:enriquecimiento",
+    "refRegistro": {"@id": "prov:wasDerivedFrom", "@type": "@id"},
+    "etiqueta": "skos:prefLabel",
+    "uri": {"@id": "skos:exactMatch", "@type": "@id"},
+    "lugares": "dcterms:spatial",
+    "fechaDesde": "paas:fechaDesde",
+    "fechaHasta": "paas:fechaHasta",
+    "nota": "skos:note",
+    "legajo": "paas:legajo",
+    "editadoEn": {"@id": "dcterms:modified", "@type": "xsd:dateTime"},
+    "editadoPor": "paas:editadoPor"
   }
 }

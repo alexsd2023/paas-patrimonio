@@ -1,0 +1,27 @@
+# Producto: recorrer el catálogo de la institución y enriquecerlo. Habla con el servicio de catálogo.
+id: explorar
+orden: 4
+nombre: Explorar el catálogo
+color: "#8A6D3B"
+resumen: Recorre tus registros por colección, busca y abre cada ficha · añade materias, fechas, lugares y notas sin tocar lo cosechado
+# Marketplace
+autor: Equipo PaaS Patrimonio
+oficio: Archivo
+modelo: integrado            # corre dentro de la consola
+version: 0.1.0
+precio: Incluido en la plataforma
+descripcion: >-
+  El catálogo que la institución importa por OAI-PMH, recorrible por colección, con búsqueda y la ficha completa de
+  cada registro: sus metadatos Dublin Core, de dónde viene y cuándo se cosechó, su legajo e imágenes y en qué ofertas
+  del Data Space está. La capa de enriquecimiento deja añadir materias normalizadas (con su URI de vocabulario),
+  fechas normalizadas, lugares, notas y el enlace al legajo. Va aparte de lo cosechado: la siguiente cosecha no lo
+  borra, y cada cambio queda en el notario.
+permisos:
+  - {id: leer, texto: Ver los registros del catálogo de tu institución, detalle: Solo los de tu institución}
+  - {id: enriquecer, texto: Añadir información a los registros, detalle: Archivera, paleógrafa o administración · queda en el notario}
+roles: [archivera, admin-institucion, paleografa]
+usa: [identidad, puerta, catastro, correos, notario]
+contenedores: [catalogo]
+buzones: [catalogo]
+vistas:
+  - {id: registros, nombre: Registros}

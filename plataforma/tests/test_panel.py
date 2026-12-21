@@ -94,7 +94,7 @@ def cliente(token=None, **kw):
 # ---------- productos: manifiesto y descubrimiento ----------
 def test_descubre_los_productos_de_la_carpeta():
     productos = descubrir()
-    assert [c.id for c in productos] == ["legajo", "gemelo", "compartir", "scriptorium"]
+    assert [c.id for c in productos] == ["legajo", "gemelo", "compartir", "scriptorium", "explorar"]
     leg = productos[0]
     assert leg.color == "#3FA594" and "catastro" in leg.usa and leg.url("validar") == "/panel/productos/legajo/validar"
     assert len(leg.tramos) == 16 and callable(leg.montar)
@@ -132,7 +132,7 @@ def test_la_barra_separa_nucleo_y_productos():
 
 def test_estado_del_nucleo_no_sabe_de_legajos():
     d = cliente("tok-o").get("/panel/api/nucleo/estado").json()
-    assert d["sondas"][0]["ok"] and [c["id"] for c in d["productos"]] == ["legajo", "gemelo", "compartir", "scriptorium"]
+    assert d["sondas"][0]["ok"] and [c["id"] for c in d["productos"]] == ["legajo", "gemelo", "compartir", "scriptorium", "explorar"]
     assert d["buzonesPorProducto"]["activos"] == ["Legajo de la archivera"]
     assert d["buzonesPorProducto"]["sensores"] == ["Gemelo patrimonial"]
 
@@ -224,7 +224,7 @@ def test_la_barra_tiene_las_cuatro_capas_en_orden():
 
 def test_el_estado_resume_las_capas():
     d = cliente("tok-o").get("/panel/api/nucleo/estado").json()
-    assert d["capas"]["productos"] == 4 and d["capas"]["capacidades"] is None  # sin catálogo: no se inventa
+    assert d["capas"]["productos"] == 5 and d["capas"]["capacidades"] is None  # sin catálogo: no se inventa
 
 
 # ---------- consolas técnicas dentro de la consola ----------

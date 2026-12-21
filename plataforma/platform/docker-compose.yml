@@ -48,7 +48,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: |
       "
-      for t in activos htr sensores conservacion flujos conectores certificacion dataspace; do
+      for t in activos htr sensores conservacion flujos conectores certificacion dataspace catalogo; do
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic $$t --partitions 3 --replication-factor 1
       done
       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list

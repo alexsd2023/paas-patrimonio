@@ -153,7 +153,7 @@ class FlujosTemporal:
 
 
 def crear_app(*, verificador, catalogo: Catalogo, flujos, indice: Indice, plantillas=None, conectores=None,
-              clave_interna: Optional[str] = None) -> FastAPI:
+              clave_interna: Optional[str] = None, registro=None, publicar=None) -> FastAPI:
     trabajos = Trabajos(catalogo)
     plantillas = cargar_plantillas() if plantillas is None else plantillas
     app = FastAPI(title="Catálogo de servicios y flujos", version="0.1.0")
@@ -163,6 +163,10 @@ def crear_app(*, verificador, catalogo: Catalogo, flujos, indice: Indice, planti
             return verificador.verificar(token_de(authorization, x_access_token))
         except NoAutorizado as e:
             raise HTTPException(e.codigo, e.motivo)
+
+    if registro is not None:      # fichas del catálogo de cada institución y su capa de enriquecimiento
+        from services.catalogo.fichas import crear_router as fichas
+        app.include_router(fichas(registro, publicar, yo))
 
     @app.get("/salud")
     def salud():
@@ -448,7 +452,8 @@ def _crear() -> FastAPI:
              len(conectores.conectores), ", ".join(conectores.conectores))
     return crear_app(verificador=Verificador(jwks, emisor) if jwks and emisor else None, catalogo=catalogo,
                      flujos=flujos, indice=Indice(os.environ.get("CATALOGO_DB")), conectores=conectores,
-                     clave_interna=os.environ.get("CATALOGO_INTERNO_CLAVE") or None)
+                     clave_interna=os.environ.get("CATALOGO_INTERNO_CLAVE") or None,
+                     registro=registro, publicar=publicador.publicar if publicador else None)
 
 
 app = _crear()

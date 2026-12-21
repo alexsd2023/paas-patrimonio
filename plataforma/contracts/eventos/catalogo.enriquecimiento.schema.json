@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paas-patrimonio/contracts/eventos/catalogo.enriquecimiento.schema.json",
+  "title": "catalogo.enriquecimiento · la institución enriquece un registro de su catálogo",
+  "description": "Lo emite el servicio de catálogo al guardar o borrar la capa de enriquecimiento de un registro (campos añadidos en el PaaS, que la cosecha no toca).",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "catalogo.enriquecimiento"
+    },
+    "subject": {
+      "pattern": "^urn:ngsi-ld:RegistroCatalografico:"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "registro",
+        "accion",
+        "campos",
+        "por"
+      ],
+      "properties": {
+        "registro": {
+          "type": "string",
+          "pattern": "^urn:ngsi-ld:RegistroCatalografico:"
+        },
+        "accion": {
+          "enum": [
+            "guardado",
+            "borrado"
+          ]
+        },
+        "campos": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "materias",
+              "lugares",
+              "fechaDesde",
+              "fechaHasta",
+              "nota",
+              "legajo",
+              "sin-cambios"
+            ]
+          }
+        },
+        "titulo": {
+          "type": "string"
+        },
+        "por": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

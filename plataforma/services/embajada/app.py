@@ -41,7 +41,9 @@ from typing import Any, Callable, Dict, List, Optional
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
 
 from sdk import did as D
+from sdk import fichas as F
 from sdk import odrl
+from sdk.fichas import conjuntos_de, filtrar  # noqa: F401  (los usan también los tests)
 from sdk.eventos import nuevo_evento
 from sdk.identidad import Identidad, NoAutorizado, token_de
 
@@ -74,32 +76,14 @@ def caducado(caduca: Optional[str], hoy: Optional[date] = None) -> bool:
     return bool(caduca) and (hoy or date.today()) > date.fromisoformat(caduca)
 
 
-def filtrar(registros: List[dict], conjunto: Optional[str]) -> List[dict]:
-    """Los registros de la colección: todos los del tipo o, si hay conjunto, solo los de ese conjunto OAI."""
-    if not conjunto:
-        return registros
-    def en(r):
-        v = r.get("conjuntos", {})
-        v = v.get("value", "") if isinstance(v, dict) else v
-        return conjunto in [x.strip() for x in str(v).split("|")]
-    return [r for r in registros if en(r)]
-
-
-def conjuntos_de(registros: List[dict]) -> List[Dict[str, Any]]:
-    """Las colecciones (conjuntos OAI-PMH, «setSpec») que aparecen en los registros, con cuántos registros tiene cada una."""
-    cuenta: Dict[str, int] = {}
-    for r in registros:
-        v = r.get("conjuntos", {})
-        v = v.get("value", "") if isinstance(v, dict) else v
-        for c in {x.strip() for x in str(v or "").split("|") if x.strip()}:
-            cuenta[c] = cuenta.get(c, 0) + 1
-    return [{"conjunto": c, "registros": n} for c, n in sorted(cuenta.items(), key=lambda x: (-x[1], x[0]))]
-
-
-def publico_registro(r: dict) -> dict:
-    """Un registro como se entrega a otra institución: con su contexto (Dublin Core) y sin metadatos internos."""
+def publico_registro(r: dict, enriquecimiento: Optional[dict] = None) -> dict:
+    """Un registro como se entrega a otra institución: con su contexto (Dublin Core), sin metadatos internos y,
+    si la institución lo ha enriquecido en el PaaS, con ese enriquecimiento aparte (lo cosechado no se mezcla)."""
     fuera = {"createdAt", "modifiedAt"}
-    return {k: v for k, v in r.items() if k not in fuera}
+    out = {k: v for k, v in r.items() if k not in fuera}
+    if enriquecimiento:
+        out["enriquecimiento"] = {k: v for k, v in enriquecimiento.items() if k != "editadoPor"}
+    return out
 
 
 # ---------------------------------------------------------------- almacén
@@ -481,7 +465,8 @@ def crear_app(*, registro, verificador, almacen: Almacen, publicar: Callable[[di
     # ---------- lectura con contrato
     def leer(o: dict, c: dict, *, via: str, por: Optional[str], limite: int, desde: int) -> dict:
         todos = filtrar(registro.listar(o["tenant"], o["tipo"], limite=1000), o.get("conjunto"))
-        pagina = [publico_registro(r) for r in todos[desde:desde + limite]]
+        enr = F.mapa_enriquecimientos(registro.listar(o["tenant"], F.TIPO_ENRIQ, limite=1000))
+        pagina = [publico_registro(r, enr.get(r["id"])) for r in todos[desde:desde + limite]]
         emitir("dataspace.acceso", o["tenant"], urn_contrato(o["tenant"], c["id"]), {
             "contrato": c["id"], "oferta": o["id"], "consumidor": c["consumidor"], "registros": len(pagina), "via": via,
             **({"por": por} if por else {})})

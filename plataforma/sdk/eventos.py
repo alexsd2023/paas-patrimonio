@@ -44,6 +44,7 @@ TOPIC_POR_TIPO = {
     "dataspace.oferta": "dataspace",
     "dataspace.contrato": "dataspace",
     "dataspace.acceso": "dataspace",
+    "catalogo.enriquecimiento": "catalogo",
 }
 _SOBRE = ["specversion", "id", "source", "type", "time", "subject", "tenant", "traceparent"]
 

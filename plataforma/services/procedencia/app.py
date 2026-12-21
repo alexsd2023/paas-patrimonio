@@ -219,6 +219,27 @@ def tripletas(ev: dict) -> Graph:
             g.add((act, PROV.wasAssociatedWith, persona))
             detalle += f" · {data['por']}"
         g.add((act, PAAS.detalle, Literal(detalle)))
+    elif ev["type"] == "catalogo.enriquecimiento":
+        # La institución añade (o quita) información a un registro de su catálogo: consta en el libro del registro
+        registro = URIRef(data["registro"])
+        persona = URIRef(f"urn:paas:usuario:{tenant}:{data['por']}")
+        g.add((act, PAAS.tipoActa, Literal(f"enriquecimiento-{data['accion']}")))
+        g.add((act, PAAS.sobre, registro))
+        g.add((registro, RDF.type, PROV.Entity))
+        g.add((persona, RDF.type, PROV.Person))
+        g.add((act, PROV.wasAssociatedWith, persona))
+        if data["accion"] == "guardado":
+            enr = URIRef(data["registro"].replace(":RegistroCatalografico:", ":EnriquecimientoRegistro:", 1))
+            g.add((enr, RDF.type, PROV.Entity))
+            g.add((enr, PROV.wasGeneratedBy, act))
+            g.add((enr, PROV.wasDerivedFrom, registro))
+        nombres = {"materias": "materias", "lugares": "lugares", "fechaDesde": "fecha inicial", "fechaHasta": "fecha final",
+                   "nota": "nota", "legajo": "legajo", "sin-cambios": "sin cambios"}
+        detalle = ("Enriquecimiento guardado: " if data["accion"] == "guardado" else "Enriquecimiento borrado: ") + \
+            ", ".join(nombres.get(c, c) for c in data["campos"])
+        if data.get("titulo"):
+            detalle = f"{data['titulo']} · {detalle}"
+        g.add((act, PAAS.detalle, Literal(f"{detalle} · {data['por']}")))
     else:
         g.add((act, PAAS.tipoActa, Literal(ev["type"])))
         g.add((act, PAAS.sobre, URIRef(ev["subject"])))
@@ -335,7 +356,7 @@ def crear_app(registro, bootstrap: Optional[str] = None, grupo: str = "procedenc
     @asynccontextmanager
     async def ciclo(app):
         if bootstrap:
-            lanzar_consumidor(bootstrap=bootstrap, grupo=grupo, topics=["activos", "htr", "conservacion", "certificacion", "dataspace"],
+            lanzar_consumidor(bootstrap=bootstrap, grupo=grupo, topics=["activos", "htr", "conservacion", "certificacion", "dataspace", "catalogo"],
                               manejar=registro.anotar, estado=estado)
         yield
 

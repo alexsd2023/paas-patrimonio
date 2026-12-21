@@ -291,6 +291,21 @@ dc logs embajada | grep -i fiware       # debe registrar el emisor y el servicio
 
 ---
 
+### Actualizar a una versión con «Explorar el catálogo» (una sola vez)
+
+El producto nuevo «Explorar el catálogo» deja recorrer los registros de cada institución y enriquecerlos (materias, fechas, lugares, notas y enlace al legajo). Lo sirve el servicio de catálogo y los cambios van al notario por un buzón nuevo, `catalogo`.
+
+```bash
+cd ~/paas-patrimonio/plataforma
+git pull
+dc up -d --build catalogo panel procedencia embajada
+dc up -d --force-recreate kafka-init    # crea el buzón «catalogo»
+```
+
+Después, en la consola: Marketplace › «Explorar el catálogo» › Activar. Abre un registro, añade una materia y guarda: en «Historial» debe aparecer el acta «Enriquecimiento guardado».
+
+---
+
 ## Lo que esta demo no cubre todavía
 
 - **Límite de altas.** El alta está abierta sin límite por hora. Si aparecen altas de bots, pon `REGISTRO=cerrado` y ejecuta `dc up -d instituciones`.
