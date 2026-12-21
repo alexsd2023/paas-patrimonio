@@ -242,6 +242,53 @@ dc run --rm suscripciones
 
 Guarda también la clave nueva en tu gestor de contraseñas, con el resto del `.env`.
 
+### Actualizar a una versión con el Data Space (una sola vez)
+
+Esta versión añade la **embajada**, que se encarga de las ofertas y los contratos entre instituciones, y el producto **Compartir registros**. Usa `KEYCLOAK_PUBLICO` y `API_PUBLICO`, que ya están en `platform/.env`, así que no hay que añadir nada al `.env`. Caddy tampoco cambia: todo `DOMINIO` va ya a APISIX.
+
+```bash
+cd ~/paas-patrimonio/plataforma
+git pull
+dc config --quiet && echo "configuración OK"
+dc up -d --build                        # construye la embajada y el panel con el producto nuevo
+dc up -d --force-recreate kafka-init    # crea el buzón «dataspace»
+dc up -d --force-recreate apisix        # rutas /api/v1/dataspace, /verificador y /ds, y el plugin opa de FIWARE
+dc ps embajada                          # debe quedar «healthy»
+dc logs --tail 30 embajada
+```
+
+**Comprobarlo en la consola.** La demo pública no tiene los usuarios de prueba, así que `scripts/dataspace_check.py` no sirve aquí. Hazlo con dos instituciones:
+
+1. Con la primera, activa «Compartir registros» en el Marketplace y publica una oferta en «Mis ofertas».
+2. La oferta sale en el catálogo público: `https://DOMINIO/api/v1/dataspace/catalogo`.
+3. Con la segunda, activa también el producto y ve a «Disponibles». «Leer registros» no aparece hasta que firmas; tras «Aceptar condiciones y firmar», ya lee.
+4. En «Contratos», retira el contrato: deja de poder leer.
+
+#### Conector FIWARE (opcional)
+
+El conector abre el Data Space a participantes de fuera del PaaS, con credenciales verificables, ODRL y OPA. Actívalo cuando lo hayas probado en el servidor de desarrollo con `python scripts/dataspace_check.py --fiware`.
+
+```bash
+cd ~/paas-patrimonio/plataforma
+free -h                                 # añade varios contenedores Java: comprueba que hay memoria
+cat >> platform/.env <<EOT
+COMPOSE_PROFILES=dataspace
+DS_DB_CLAVE=$(openssl rand -base64 24 | tr -d '/+=')
+DS_TIL_URL=http://trusted-issuers-list:8080
+DS_CCS_URL=http://credentials-config-service:8080
+DS_PAP_URL=http://odrl-pap:8080
+DS_VERIFICADOR_JWKS=http://vcverifier:3000/.well-known/jwks
+EOT
+dc up -d                                # descarga y arranca ds-db, TIL, CCS, verificador, ODRL-PAP y OPA
+dc up -d --force-recreate embajada apisix
+dc logs embajada | grep -i fiware       # debe registrar el emisor y el servicio paas-patrimonio
+```
+
+- Con el conector activo, `/verificador/*` queda abierto en Internet, como pide el protocolo para que entren participantes de fuera.
+- Guarda `DS_DB_CLAVE` en tu gestor de contraseñas, con el resto del `.env`.
+- Para apagarlo, quita esas líneas del `.env` y ejecuta `dc --profile dataspace stop` y `dc up -d --force-recreate embajada`.
+- Si algo falla: `dc logs --tail 50 embajada apisix vcverifier opa odrl-pap`.
+
 ---
 
 ## Lo que esta demo no cubre todavía
